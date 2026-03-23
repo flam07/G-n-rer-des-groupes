@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Des groupes aléatoires</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            font-size: 18px;
+            background: linear-gradient(135deg, #B0D1D9 0%, #41A8BF 100%);
+            min-height: 100vh;
+            color: #273F4F;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        /* Panel gauche */
+        .left-panel {
+            width: 25%;
+            padding: 20px;
+            background: #F2F2F2;
+            border-right: 2px solid #B0D1D9;
+            overflow-y: auto;
+        }
+        
+        .left-panel h2 {
+            color: #273F4F;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        /* NOUVEAU: Compteur d'élèves */
+        .student-counter {
+            text-align: center;
+            font-size: 13px;
+            color: #41A8BF;
+            font-weight: 500;
+            margin-bottom: 14px;
+            padding: 3px 8px;
+            background: rgba(65, 168, 191, 0.1);
+            border-radius: 4px;
+            transition: color 0.3s;
+        }
+        
+        .controls { margin-bottom: 20px; }
+        
+        .file-controls {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary { background: #41A8BF; color: white; }
+        .btn-primary:hover { background: #2E7D91; transform: translateY(-1px); }
+        
+        .btn-secondary { background: #BF9741; color: #273F4F; }
+        .btn-secondary:hover { background: #a07830; color: white; transform: translateY(-1px); } /* Doré foncé */
+        
+        .btn-roles { background: #bf4169; color: white; }
+        .btn-roles:hover { background: #8f2d4a; transform: translateY(-1px); } /* Bordeaux foncé */
+        .btn-roles:disabled { background: #cccccc; color: #666666; cursor: not-allowed; transform: none; }
+
+        /* Bouton Listes aligné visuellement sur Rôles */
+        .btn-lists { background: #bf4169; color: white; padding: 8px 10px; }
+        .btn-lists:hover { background: #8f2d4a; transform: translateY(-1px); }
+        
+        /* NOUVEAU: Wrapper + indicateur dirty pour le bouton Rôles */
+        .btn-roles-wrapper { position: relative; display: inline-block; }
+        .roles-dirty-dot {
+            position: absolute;
+            top: -4px; right: -4px;
+            width: 10px; height: 10px;
+            background: #e17055;
+            border-radius: 50%;
+            display: none;
+            animation: blink 1s ease-in-out infinite;
+        }
+        .roles-dirty-dot.visible { display: block; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        
+        .group-settings {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        
+        .group-settings input {
+            width: 52px;
+            padding: 5px;
+            border: 2px solid #B0D1D9;
+            border-radius: 4px;
+            text-align: center;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+        }
+
+        .group-settings label { font-size: 13px; }
+        
+        .generate-controls { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        
+        .manual-add {
+            border: 2px solid #B0D1D9;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: white;
+        }
+        
+        .manual-add h3 { font-size: 16px; margin-bottom: 10px; color: #273F4F; }
+        
+        .add-form { display: flex; flex-direction: column; gap: 8px; }
+        
+        .add-form input, .add-form select {
+            padding: 6px;
+            border: 1px solid #B0D1D9;
+            border-radius: 4px;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .students-list { max-height: 380px; overflow-y: auto; overflow-x: hidden; }
+        
+        .student-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #DCD7C9;
+            transition: all 0.2s ease;
+        }
+        
+        .student-item:hover { background: #EFEEEA; }
+        
+        .student-info { display: flex; align-items: center; gap: 8px; }
+        
+        .gender { font-size: 14px; color: #A66946; font-weight: 500; }
+        
+        .star {
+            cursor: pointer; font-size: 20px; color: #DCD7C9;
+            transition: all 0.2s ease; text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        .star.active {
+            color: #f1c40f; transform: scale(1.2);
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+            filter: drop-shadow(0 0 3px rgba(241,196,15,0.5));
+        }
+        .star:hover { color: #f39c12; transform: scale(1.1); }
+        
+        .delete-btn {
+            cursor: pointer; color: #ff7675; font-weight: bold;
+            padding: 2px 6px; border-radius: 3px; font-size: 14px;
+        }
+        .delete-btn:hover { background: #ff7675; color: white; }
+        
+        /* Panel droit */
+        .right-panel { width: 75%; padding: 20px; overflow-y: auto; }
+        
+        .groups-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            min-height: 500px;
+        }
+        
+        .group {
+            border: 3px solid; border-radius: 12px; padding: 15px;
+            min-height: 200px; position: relative; transition: all 0.3s ease;
+        }
+        
+        .group-header {
+            font-weight: 600; font-size: 18px; margin-bottom: 15px;
+            text-align: center; padding: 8px; border-radius: 6px;
+            color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            cursor: text;
+        }
+
+        /* NOUVEAU: Input éditable dans l'en-tête de groupe */
+        .group-header-input {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid rgba(255,255,255,0.5);
+            color: inherit;
+            font-family: 'Poppins', sans-serif;
+            font-size: inherit;
+            font-weight: 600;
+            text-align: center;
+            text-shadow: inherit;
+            width: 100%;
+            outline: none;
+            cursor: text;
+        }
+        .group-header-input:focus {
+            border-bottom-color: rgba(255,255,255,0.9);
+        }
+        
+        .group.error { border-color: #d63031 !important; background: rgba(255,107,107,0.1) !important; }
+        .group.error .group-header { background: #ffff00 !important; color: #273F4F !important; text-shadow: none; font-weight: 700; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .group.error .group-header-input { color: #273F4F; text-shadow: none; border-bottom-color: rgba(39,63,79,0.4); }
+        .group.error .group-student { background: rgba(255,255,255,0.95); border: 1px solid rgba(255,107,107,0.3); }
+        
+        .group-students { min-height: 120px; }
+        
+        .group-student {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 12px; margin-bottom: 8px;
+            background: rgba(255,255,255,0.9); border-radius: 6px;
+            cursor: grab; transition: background 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid rgba(0,0,0,0.1);
+            width: 100%; box-sizing: border-box;
+            user-select: none;
+        }
+        .group-student:hover { background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .group-student.dragging { opacity: 0.4; cursor: grabbing; }
+        .group.drag-over { background: rgba(255,255,255,0.3); transform: scale(1.02); }
+
+        /* A2-1 + A4-2: Clone fantôme — déplacement GPU via transform */
+        #dragGhost {
+            position: fixed; pointer-events: none; z-index: 9999;
+            background: white; border-radius: 6px; padding: 8px 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+            border: 2px solid #41A8BF;
+            font-family: 'Poppins', sans-serif; font-size: 14px;
+            font-weight: 500; color: #273F4F;
+            opacity: 0.92;
+            will-change: transform;
+            top: 0; left: 0;
+        }
+        
+        .student-name-container { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
+        .student-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .student-roles-container { display: flex; flex-wrap: wrap; gap: 2px; margin-left: 4px; max-width: 120px; }
+        
+        .badge-role {
+            display: inline-block; padding: 0.15em 0.3em;
+            background-color: #d4ebf0; color: #1a5a6e; /* A3-1: couleur lisible sur fond bleu clair */
+            font-size: 1em; border-radius: 0.3em;
+            font-weight: 600; white-space: nowrap; line-height: 1.2;
+        }
+        .badge-role.secretaire { background-color: #d4ebf0; font-weight: 600; }
+        
+        /* Couleurs des groupes */
+        .color-0 { border-color: #55efc4; } .color-0 .group-header { background: #55efc4; }
+        .color-1 { border-color: #81ecec; } .color-1 .group-header { background: #81ecec; }
+        .color-2 { border-color: #74b9ff; } .color-2 .group-header { background: #74b9ff; }
+        .color-3 { border-color: #a29bfe; } .color-3 .group-header { background: #a29bfe; }
+        .color-4 { border-color: #ffeaa7; } .color-4 .group-header { background: #ffeaa7; color: #273F4F !important; text-shadow: none; }
+        .color-5 { border-color: #fab1a0; } .color-5 .group-header { background: #fab1a0; }
+        .color-6 { border-color: #fd79a8; } .color-6 .group-header { background: #fd79a8; }
+        .color-7 { border-color: #85193C; } .color-7 .group-header { background: #85193C; }
+        .color-8 { border-color: #4A102A; } .color-8 .group-header { background: #4A102A; }
+        .color-9 { border-color: #FE7743; } .color-9 .group-header { background: #FE7743; }
+        .color-10 { border-color: #273F4F; } .color-10 .group-header { background: #273F4F; }
+        .color-11 { border-color: #EFEEEA; } .color-11 .group-header { background: #EFEEEA; color: #273F4F !important; text-shadow: none; }
+        .color-12 { border-color: #2C3930; } .color-12 .group-header { background: #2C3930; }
+        .color-13 { border-color: #A27B5C; } .color-13 .group-header { background: #A27B5C; }
+        .color-14 { border-color: #DCD7C9; } .color-14 .group-header { background: #DCD7C9; color: #273F4F !important; text-shadow: none; }
+        .color-15 { border-color: #FFF2F2; } .color-15 .group-header { background: #FFF2F2; color: #273F4F !important; text-shadow: none; }
+        .color-16 { border-color: #7886C7; } .color-16 .group-header { background: #7886C7; }
+        .color-17 { border-color: #F7CFD8; } .color-17 .group-header { background: #F7CFD8; color: #273F4F !important; text-shadow: none; }
+        .color-18 { border-color: #73C7C7; } .color-18 .group-header { background: #73C7C7; }
+        .color-19 { border-color: #3498db; } .color-19 .group-header { background: #3498db; }
+
+        /* Couleur de l'input pour les en-têtes à fond clair (color: #273F4F !important) */
+        .color-4 .group-header-input,
+        .color-11 .group-header-input,
+        .color-14 .group-header-input,
+        .color-15 .group-header-input,
+        .color-17 .group-header-input { color: #273F4F; text-shadow: none; border-bottom-color: rgba(39,63,79,0.4); }
+        
+        @media (max-width: 1200px) { .groups-container { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 900px) { .groups-container { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) { .groups-container { grid-template-columns: 1fr; } }
+        
+        .hidden { display: none; }
+        
+        .status-message {
+            position: fixed; top: 20px; right: 20px;
+            padding: 10px 20px; border-radius: 6px;
+            color: white; font-weight: 500; z-index: 2000;
+            transform: translateX(120%); transition: transform 0.3s ease;
+        }
+        .status-message.show { transform: translateX(0); }
+        .status-message.success { background: #55efc4; }
+        .status-message.error { background: #ff7675; }
+        .status-message.warning { background: #ffeaa7; color: #273F4F; }
+
+        /* =============================================
+           NOUVEAU: Panneau listes sauvegardées
+           ============================================= */
+        .lists-overlay {
+            display: none; position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4); z-index: 1500;
+        }
+        .lists-overlay.open { display: block; }
+        
+        .lists-panel {
+            position: fixed; top: 0; left: -320px;
+            width: 300px; height: 100%;
+            background: white;
+            box-shadow: 3px 0 20px rgba(0,0,0,0.25);
+            z-index: 1600;
+            transition: left 0.3s ease;
+            display: flex; flex-direction: column;
+            padding: 20px; overflow-y: auto;
+        }
+        .lists-panel.open { left: 0; }
+        
+        .lists-panel-title {
+            color: #273F4F; margin-bottom: 16px; font-size: 17px;
+            display: flex; justify-content: space-between; align-items: center;
+            font-weight: 600;
+        }
+        .lists-panel-close {
+            cursor: pointer; font-size: 20px; color: #999;
+            background: none; border: none; font-family: inherit;
+            line-height: 1; padding: 2px 6px; border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .lists-panel-close:hover { background: #f0f0f0; color: #333; }
+        
+        .save-current-list { margin-bottom: 16px; }
+        .save-current-list input {
+            width: 100%; padding: 7px 10px;
+            border: 1px solid #B0D1D9; border-radius: 4px;
+            font-family: 'Poppins', sans-serif; font-size: 13px;
+            margin-bottom: 8px; outline: none;
+        }
+        .save-current-list input:focus { border-color: #41A8BF; }
+        .btn-save-list {
+            width: 100%; font-size: 13px; padding: 8px;
+            background: #41A8BF; color: white; border: none;
+            border-radius: 6px; cursor: pointer; font-family: 'Poppins', sans-serif;
+            font-weight: 500; transition: background 0.2s;
+        }
+        .btn-save-list:hover { background: #2E7D91; }
+        
+        .lists-divider { border: none; border-top: 1px solid #e0e0e0; margin: 0 0 14px; }
+        
+        .saved-list-item {
+            display: flex; align-items: center;
+            padding: 10px 12px; margin-bottom: 8px;
+            background: #F8F8F8; border-radius: 8px;
+            border: 1px solid #DCD7C9; transition: all 0.2s ease;
+        }
+        .saved-list-item:hover { background: #e8f4f8; border-color: #41A8BF; }
+        
+        .saved-list-info { flex: 1; cursor: pointer; min-width: 0; }
+        .saved-list-name { font-weight: 500; font-size: 13px; color: #273F4F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .saved-list-meta { font-size: 11px; color: #999; margin-top: 2px; }
+        
+        .saved-list-delete {
+            cursor: pointer; color: #ff7675; font-weight: bold;
+            padding: 2px 7px; border-radius: 3px; font-size: 16px;
+            margin-left: 8px; flex-shrink: 0; transition: all 0.2s;
+        }
+        .saved-list-delete:hover { background: #ff7675; color: white; }
+        
+        .no-saved-lists { text-align: center; color: #aaa; font-size: 13px; padding: 24px 0; font-style: italic; }
+    </style>
+</head>
+<body>
+    <!-- NOUVEAU: Overlay + Panneau listes sauvegardées -->
+    <div class="lists-overlay" id="listsOverlay" onclick="closeListsPanel()"></div>
+    <div class="lists-panel" id="listsPanel">
+        <div class="lists-panel-title">
+            📂 Listes sauvegardées
+            <button class="lists-panel-close" onclick="closeListsPanel()">✕</button>
+        </div>
+        <div class="save-current-list">
+            <input type="text" id="listNameInput" placeholder="Nom de la liste..." maxlength="40">
+            <button class="btn-save-list" onclick="saveCurrentList()">💾 Sauvegarder la liste actuelle</button>
+        </div>
+        <hr class="lists-divider">
+        <div id="savedListsContainer"><!-- Rendered by JS --></div>
+    </div>
+
+    <div class="container">
+        <!-- Panel gauche -->
+        <div class="left-panel">
+            <h2>Liste d'élèves</h2>
+            <!-- NOUVEAU: Compteur d'élèves -->
+            <div class="student-counter" id="studentCounter">0 / 50 élèves</div>
+
+            <div class="controls">
+                <div class="file-controls">
+                    <input type="file" id="csvFile" accept=".csv" class="hidden">
+                    <!-- MODIFIÉ: Emojis sur les boutons + 3e bouton Listes -->
+                    <button class="btn btn-primary" onclick="document.getElementById('csvFile').click()">📥 Importer</button>
+                    <button class="btn btn-secondary" onclick="exportCSV()">📤 Exporter</button>
+                    <button class="btn btn-lists" onclick="openListsPanel()">📂 Listes</button>
+                </div>
+
+                <div class="group-settings">
+                    <label>Groupes :</label>
+                    <input type="number" id="groupCount" min="1" max="18" value="5">
+                    <!-- NOUVEAU: Taille max configurable -->
+                    <label>Taille max :</label>
+                    <input type="number" id="maxGroupSize" min="2" max="20" value="4" title="Seuil d'alerte taille de groupe (rouge si dépassé)">
+                </div>
+
+                <div class="generate-controls">
+                    <!-- MODIFIÉ: Emojis sur les boutons -->
+                    <button class="btn btn-primary" onclick="generateGroups()">🎲 Générer</button>
+                    <button class="btn btn-secondary" onclick="regenerateGroups()">🔄 Rafraîchir</button>
+                    <!-- NOUVEAU: Wrapper pour le point dirty -->
+                    <div class="btn-roles-wrapper">
+                        <button class="btn btn-roles" id="btnRoles" onclick="assignRoles()" disabled>🎭 Rôles</button>
+                        <div class="roles-dirty-dot" id="rolesDirtyDot"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="manual-add">
+                <h3>Ajouter un élève</h3>
+                <div class="add-form">
+                    <!-- MODIFIÉ: Entrée clavier gérée via JS -->
+                    <input type="text" id="studentName" placeholder="Prénom" maxlength="30">
+                    <select id="studentGender">
+                        <option value="M">Garçon (M)</option>
+                        <option value="F">Fille (F)</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="addStudent()">Ajouter</button>
+                </div>
+            </div>
+
+            <div class="students-list" id="studentsList">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Panel droit -->
+        <div class="right-panel">
+            <div class="groups-container" id="groupsContainer">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <div id="statusMessage" class="status-message"></div>
+
+    <script>
+        // =============================================
+        // VARIABLES GLOBALES
+        // =============================================
+        let students = [];
+        let groups = [];
+        let currentGroupCount = 5;
+        let maxGroupSize = 4;       // NOUVEAU: seuil configurable d'alerte
+        // draggedStudent / draggedFromGroup : remplacés par l'objet dnd (pointer-events)
+        let groupNames = [];        // NOUVEAU: noms personnalisés des groupes
+        let rolesDirty = false;     // NOUVEAU: flag déplacement post-attribution rôles
+        let savedLists = [];        // NOUVEAU: listes sauvegardées en localStorage
+
+        const availableRoles = ['Secrétaire', 'Relations', 'Conditions', 'Superviseur'];
+
+        const roleEmojis = {
+            'Secrétaire': '📝',
+            'Relations': '🗣️',
+            'Conditions': '🙏',
+            'Superviseur': '🔍'
+        };
+
+        const groupColors = [
+            '#55efc4', '#81ecec', '#74b9ff', '#a29bfe', '#ffeaa7',
+            '#fab1a0', '#fd79a8', '#85193C', '#4A102A',
+            '#FE7743', '#273F4F', '#EFEEEA', '#2C3930', '#A27B5C',
+            '#DCD7C9', '#FFF2F2', '#7886C7', '#F7CFD8', '#73C7C7',
+            '#3498db'
+        ];
+
+        // =============================================
+        // INITIALISATION
+        // =============================================
+        document.addEventListener('DOMContentLoaded', function () {
+            loadFromLocalStorage();
+
+            document.getElementById('csvFile').addEventListener('change', handleFileImport);
+            document.getElementById('groupCount').addEventListener('change', updateGroupCount);
+            document.getElementById('maxGroupSize').addEventListener('change', updateMaxGroupSize);
+
+            // NOUVEAU: Touche Entrée pour ajouter un élève
+            document.getElementById('studentName').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') addStudent();
+            });
+
+            // MODIFIÉ: Drag & drop initialisé UNE SEULE FOIS (délégation sur le container)
+            setupDragAndDrop();
+
+            updateStudentsList();
+        });
+
+        // =============================================
+        // PERSISTANCE LOCALSTORAGE (NOUVEAU)
+        // =============================================
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('groupApp_students', JSON.stringify(students));
+                localStorage.setItem('groupApp_maxGroupSize', String(maxGroupSize));
+            } catch (e) { /* silencieux si localStorage indisponible */ }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                // Élèves de la session précédente
+                const savedStudents = localStorage.getItem('groupApp_students');
+                if (savedStudents) {
+                    students = JSON.parse(savedStudents);
+                    if (students.length > 0) {
+                        setTimeout(() => showStatus(`${students.length} élève(s) restauré(s) depuis la session précédente`, 'warning'), 300);
+                    }
+                }
+                // Taille max
+                const savedMax = localStorage.getItem('groupApp_maxGroupSize');
+                if (savedMax) {
+                    maxGroupSize = parseInt(savedMax);
+                    document.getElementById('maxGroupSize').value = maxGroupSize;
+                }
+                // Listes sauvegardées
+                const savedListsData = localStorage.getItem('groupApp_savedLists');
+                if (savedListsData) {
+                    savedLists = JSON.parse(savedListsData);
+                }
+            } catch (e) { /* silencieux */ }
+        }
+
+        // =============================================
+        // TAILLE MAX CONFIGURABLE (NOUVEAU)
+        // =============================================
+
+        function updateMaxGroupSize() {
+            const input = document.getElementById('maxGroupSize');
+            maxGroupSize = parseInt(input.value) || 4;
+            if (maxGroupSize < 2) { maxGroupSize = 2; input.value = 2; }
+            if (maxGroupSize > 20) { maxGroupSize = 20; input.value = 20; }
+            saveToLocalStorage();
+            // Mettre à jour l'affichage si des groupes existent
+            if (groups.length > 0) updateGroupsDisplay();
+        }
+
+        // =============================================
+        // PANNEAU LISTES SAUVEGARDÉES (NOUVEAU)
+        // =============================================
+
+        function openListsPanel() {
+            renderSavedLists();
+            document.getElementById('listsPanel').classList.add('open');
+            document.getElementById('listsOverlay').classList.add('open');
+        }
+
+        function closeListsPanel() {
+            document.getElementById('listsPanel').classList.remove('open');
+            document.getElementById('listsOverlay').classList.remove('open');
+        }
+
+        function saveCurrentList() {
+            if (students.length === 0) {
+                showStatus('Aucun élève à sauvegarder', 'warning');
+                return;
+            }
+            const nameInput = document.getElementById('listNameInput');
+            const listName = nameInput.value.trim() || `Liste du ${new Date().toLocaleDateString('fr-FR')}`;
+            const newList = {
+                id: Date.now(),
+                name: listName,
+                date: new Date().toLocaleDateString('fr-FR'),
+                count: students.length,
+                students: JSON.parse(JSON.stringify(students)) // copie profonde
+            };
+            savedLists.unshift(newList);
+            try {
+                localStorage.setItem('groupApp_savedLists', JSON.stringify(savedLists));
+            } catch (e) {
+                showStatus('Erreur lors de la sauvegarde', 'error');
+                return;
+            }
+            nameInput.value = '';
+            renderSavedLists();
+            showStatus(`Liste "${listName}" sauvegardée`);
+        }
+
+        function loadSavedList(id) {
+            const list = savedLists.find(l => l.id === id);
+            if (!list) return;
+            if (students.length > 0 && !confirm(`Remplacer la liste actuelle (${students.length} élève(s)) par "${list.name}" ?`)) return;
+            students = JSON.parse(JSON.stringify(list.students));
+            groups = [];
+            groupNames = [];
+            updateStudentsList();
+            document.getElementById('groupsContainer').innerHTML = '';
+            document.getElementById('btnRoles').disabled = true;
+            saveToLocalStorage();
+            closeListsPanel();
+            showStatus(`Liste "${list.name}" chargée (${students.length} élèves)`);
+        }
+
+        function deleteSavedList(id) {
+            const list = savedLists.find(l => l.id === id);
+            if (!list || !confirm(`Supprimer la liste "${list.name}" ?`)) return;
+            savedLists = savedLists.filter(l => l.id !== id);
+            localStorage.setItem('groupApp_savedLists', JSON.stringify(savedLists));
+            renderSavedLists();
+            showStatus(`Liste "${list.name}" supprimée`, 'warning');
+        }
+
+        function renderSavedLists() {
+            const container = document.getElementById('savedListsContainer');
+            if (savedLists.length === 0) {
+                container.innerHTML = '<div class="no-saved-lists">Aucune liste sauvegardée</div>';
+                return;
+            }
+            container.innerHTML = savedLists.map(list => `
+                <div class="saved-list-item">
+                    <div class="saved-list-info" onclick="loadSavedList(${list.id})">
+                        <div class="saved-list-name">📋 ${list.name}</div>
+                        <div class="saved-list-meta">${list.count} élèves · ${list.date}</div>
+                    </div>
+                    <span class="saved-list-delete" onclick="deleteSavedList(${list.id})">×</span>
+                </div>
+            `).join('');
+        }
+
+        // =============================================
+        // MESSAGES DE STATUT
+        // =============================================
+
+        function showStatus(message, type = 'success') {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.textContent = message;
+            statusDiv.className = `status-message ${type}`;
+            statusDiv.classList.add('show');
+            setTimeout(() => statusDiv.classList.remove('show'), 3000);
+        }
+
+        // =============================================
+        // GESTION DES ÉLÈVES
+        // =============================================
+
+        function addStudent() {
+            const nameInput = document.getElementById('studentName');
+            const genderSelect = document.getElementById('studentGender');
+            const name = nameInput.value.trim();
+            const gender = genderSelect.value;
+
+            if (!name) { showStatus('Veuillez saisir un prénom', 'error'); return; }
+            if (students.length >= 50) { showStatus('Limite de 50 élèves atteinte', 'warning'); return; }
+            if (students.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+                showStatus('Ce prénom existe déjà', 'warning'); return;
+            }
+
+            students.push({ name, gender, starred: false, id: Date.now() + Math.random(), roles: [] });
+            nameInput.value = '';
+            updateStudentsList();
+            saveToLocalStorage(); // NOUVEAU: auto-save
+            showStatus(`${name} ajouté(e) avec succès`);
+        }
+
+        // A2-3: Suppression sans regénération aléatoire — retire l'élève de son groupe actuel
+        function deleteStudent(index) {
+            const studentName = students[index].name;
+            if (!confirm(`Supprimer ${studentName} de la liste ?`)) return;
+            const studentId = students[index].id;
+            students.splice(index, 1);
+            updateStudentsList();
+            saveToLocalStorage();
+            showStatus(`${studentName} supprimé(e)`, 'warning');
+            // Si des groupes existent, retirer l'élève de son groupe sans tout remélanger
+            if (groups.length > 0) {
+                groups.forEach(group => {
+                    group.students = group.students.filter(s => s.id !== studentId);
+                });
+                updateGroupsDisplay();
+            }
+        }
+
+        function updateGroupCount() {
+            const input = document.getElementById('groupCount');
+            currentGroupCount = parseInt(input.value);
+            if (currentGroupCount < 1) { currentGroupCount = 1; input.value = 1; }
+            else if (currentGroupCount > 18) { currentGroupCount = 18; input.value = 18; }
+        }
+
+        // MODIFIÉ: Mise à jour de la liste + compteur d'élèves
+        function updateStudentsList() {
+            // NOUVEAU: Mettre à jour le compteur
+            const counter = document.getElementById('studentCounter');
+            counter.textContent = `${students.length} / 50 élèves`;
+            counter.style.color = students.length >= 50 ? '#d63031' : '#41A8BF';
+
+            const container = document.getElementById('studentsList');
+            container.innerHTML = '';
+            students.forEach((student, index) => {
+                const item = document.createElement('div');
+                item.className = 'student-item';
+                item.innerHTML = `
+                    <div class="student-info">
+                        <span>${student.name}</span>
+                        <span class="gender">(${student.gender})</span>
+                    </div>
+                    <div>
+                        <span class="star ${student.starred ? 'active' : ''}" onclick="toggleStar(${index})">★</span>
+                        <span class="delete-btn" onclick="deleteStudent(${index})">×</span>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function toggleStar(index) {
+            students[index].starred = !students[index].starred;
+            updateStudentsList();
+            saveToLocalStorage(); // NOUVEAU: auto-save
+            if (groups.length > 0) updateGroupsDisplay();
+        }
+
+        function toggleGroupStar(studentId) {
+            const studentIndex = students.findIndex(s => s.id == studentId);
+            if (studentIndex !== -1) {
+                students[studentIndex].starred = !students[studentIndex].starred;
+                updateGroupsDisplay();
+                updateStudentsList();
+                saveToLocalStorage(); // NOUVEAU: auto-save
+            }
+        }
+
+        // =============================================
+        // IMPORT / EXPORT CSV
+        // =============================================
+
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            function tryEncoding(encoding) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = e => resolve(e.target.result);
+                    reader.onerror = reject;
+                    reader.readAsText(file, encoding);
+                });
+            }
+
+            tryEncoding('UTF-8').then(content => {
+                if (content.includes('Ã©') || content.includes('Ã¨') || content.includes('Ã ') ||
+                    content.includes('Ã´') || content.includes('Ã§') || content.includes('Ã¢')) {
+                    return tryEncoding('Windows-1252');
+                }
+                return content;
+            }).then(content => {
+                parseCSV(content);
+            }).catch(() => {
+                showStatus('Erreur lors de la lecture du fichier', 'error');
+            });
+
+            event.target.value = ''; // Reset pour permettre le réimport du même fichier
+        }
+
+        function parseCSV(csvText) {
+            const lines = csvText.split('\n').map(line => line.trim()).filter(line => line);
+            if (lines.length < 2) {
+                showStatus('Le fichier CSV doit contenir au moins une ligne d\'en-tête et une ligne de données', 'error');
+                return;
+            }
+            const delimiter = csvText.includes(';') ? ';' : ',';
+            const headers = lines[0].split(delimiter).map(h => h.trim().replace(/"/g, '').toLowerCase());
+            const prenomIndex = headers.findIndex(h =>
+                h.includes('prénom') || h.includes('prenom') || h.includes('nom') || h === 'prénom' || h === 'prenom'
+            );
+            const genreIndex = headers.findIndex(h =>
+                h.includes('genre') || h.includes('sexe') || h === 'genre' || h === 'sexe'
+            );
+            if (prenomIndex === -1 || genreIndex === -1) {
+                showStatus('Le fichier doit contenir les colonnes "Prénom" et "Genre"', 'error');
+                return;
+            }
+            const newStudents = [];
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(delimiter).map(v => v.trim().replace(/"/g, ''));
+                if (values.length <= Math.max(prenomIndex, genreIndex)) continue;
+                let name = values[prenomIndex].trim();
+                let gender = values[genreIndex].toUpperCase();
+                if (gender === 'GARCON' || gender === 'GARÇON' || gender === 'H' || gender === 'HOMME') gender = 'M';
+                else if (gender === 'FILLE' || gender === 'F' || gender === 'FEMME') gender = 'F';
+                if (!name || (gender !== 'M' && gender !== 'F')) continue;
+                newStudents.push({ name, gender, starred: false, id: Date.now() + Math.random() + i, roles: [] });
+            }
+            if (newStudents.length === 0) { showStatus('Aucun élève valide trouvé dans le fichier', 'error'); return; }
+            if (newStudents.length > 50) {
+                showStatus(`Seuls les 50 premiers élèves ont été importés (${newStudents.length} trouvés)`, 'warning');
+                newStudents.splice(50);
+            }
+            students = newStudents;
+            updateStudentsList();
+            saveToLocalStorage(); // NOUVEAU: auto-save
+            showStatus(`${students.length} élève(s) importé(s) avec succès`);
+        }
+
+        function exportCSV() {
+            if (students.length === 0) { showStatus('Aucun élève à exporter', 'warning'); return; }
+            let csv = 'Prénom,Genre\n';
+            students.forEach(student => { csv += `"${student.name}","${student.gender}"\n`; });
+            const BOM = "\uFEFF";
+            const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'liste_eleves.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url); // NOUVEAU: libérer la mémoire
+            showStatus('Liste exportée avec succès');
+        }
+
+        // =============================================
+        // GÉNÉRATION DES GROUPES
+        // =============================================
+
+        // MODIFIÉ: refactorisé en sous-fonction pour clarté
+        function calculateOptimalGroupSizes(totalStudents, groupCount) {
+            const baseSize = Math.floor(totalStudents / groupCount);
+            const remainder = totalStudents % groupCount;
+            return Array.from({ length: groupCount }, (_, i) => i < remainder ? baseSize + 1 : baseSize);
+        }
+
+        function generateGroups() {
+            if (students.length === 0) { showStatus('Aucun élève à répartir', 'warning'); return; }
+            updateGroupCount();
+
+            // Réinitialiser rôles et noms personnalisés
+            students.forEach(s => s.roles = []);
+            groupNames = []; // NOUVEAU: reset des noms personnalisés
+            rolesDirty = false;
+            updateRolesDirtyIndicator();
+
+            const maleStarred   = students.filter(s => s.gender === 'M' && s.starred);
+            const femaleStarred = students.filter(s => s.gender === 'F' && s.starred);
+            const maleRegular   = students.filter(s => s.gender === 'M' && !s.starred);
+            const femaleRegular = students.filter(s => s.gender === 'F' && !s.starred);
+
+            [maleStarred, femaleStarred, maleRegular, femaleRegular].forEach(shuffle);
+
+            const groupSizes = calculateOptimalGroupSizes(students.length, currentGroupCount);
+
+            groups = Array.from({ length: currentGroupCount }, (_, i) => ({
+                id: i, students: [], targetSize: groupSizes[i],
+                color: groupColors[i % groupColors.length]
+            }));
+
+            // Distribuer les étoilés (alternance M/F)
+            const starredStudents = [];
+            const maxStarred = Math.max(maleStarred.length, femaleStarred.length);
+            for (let i = 0; i < maxStarred; i++) {
+                if (i < maleStarred.length)   starredStudents.push(maleStarred[i]);
+                if (i < femaleStarred.length) starredStudents.push(femaleStarred[i]);
+            }
+            starredStudents.forEach((student, index) => {
+                const target = index < currentGroupCount
+                    ? groups[index]
+                    : groups.reduce((min, g) => g.students.length < min.students.length ? g : min);
+                target.students.push(student);
+            });
+
+            // Distribuer les réguliers (alternance M/F)
+            const regularStudents = [];
+            const maxRegular = Math.max(maleRegular.length, femaleRegular.length);
+            for (let i = 0; i < maxRegular; i++) {
+                if (i < maleRegular.length)   regularStudents.push(maleRegular[i]);
+                if (i < femaleRegular.length) regularStudents.push(femaleRegular[i]);
+            }
+            let studentIndex = 0;
+            for (let gi = 0; gi < currentGroupCount; gi++) {
+                const group = groups[gi];
+                const needed = group.targetSize - group.students.length;
+                for (let i = 0; i < needed && studentIndex < regularStudents.length; i++) {
+                    group.students.push(regularStudents[studentIndex++]);
+                }
+            }
+            while (studentIndex < regularStudents.length) {
+                const min = groups.reduce((m, g) => g.students.length < m.students.length ? g : m);
+                min.students.push(regularStudents[studentIndex++]);
+            }
+
+            optimizeGenderMixity();
+            updateGroupsDisplay();
+            document.getElementById('btnRoles').disabled = false;
+
+            // Message de statut récapitulatif
+            const sizes = groups.map(g => g.students.length);
+            const distrib = sizes.reduce((acc, s) => { acc[s] = (acc[s] || 0) + 1; return acc; }, {});
+            let distributionText = Object.entries(distrib).map(([s, c]) => `${c} groupe(s) de ${s}`).join(', ');
+            const nonMixed = groups.filter(g => !checkGenderMixity(g)).length;
+            if (nonMixed > 0) distributionText += ` (${nonMixed} non mixte(s))`;
+            showStatus(`${currentGroupCount} groupes générés : ${distributionText}`);
+        }
+
+        // Optimisation mixité des genres
+        function optimizeGenderMixity() {
+            let improved = true, iteration = 0;
+            while (improved && iteration < 10) {
+                improved = false;
+                iteration++;
+                const nonMixed = groups.filter(g => g.students.length > 1 && !checkGenderMixity(g));
+                if (nonMixed.length === 0) break;
+                for (let i = 0; i < nonMixed.length && !improved; i++) {
+                    const g1 = nonMixed[i];
+                    for (let j = 0; j < groups.length && !improved; j++) {
+                        const g2 = groups[j];
+                        if (g1 === g2) continue;
+                        const g1Gender = g1.students[0].gender;
+                        const opp = g2.students.find(s => s.gender !== g1Gender);
+                        if (opp) {
+                            const s1 = g1.students.find(s => !s.starred);
+                            if (s1 && !opp.starred) {
+                                const i1 = g1.students.indexOf(s1);
+                                const i2 = g2.students.indexOf(opp);
+                                g1.students[i1] = opp;
+                                g2.students[i2] = s1;
+                                improved = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Mélange Fisher-Yates
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function regenerateGroups() {
+            if (groups.length === 0) { showStatus('Générez d\'abord des groupes', 'warning'); return; }
+            generateGroups();
+        }
+
+        // =============================================
+        // ATTRIBUTION DES RÔLES
+        // =============================================
+
+        function assignRoles() {
+            if (groups.length === 0) { showStatus('Générez d\'abord des groupes', 'warning'); return; }
+            students.forEach(s => s.roles = []);
+
+            groups.forEach(group => {
+                if (group.students.length === 0) return;
+                const randomIndex = Math.floor(Math.random() * group.students.length);
+                const secretary = group.students[randomIndex];
+                secretary.roles.push('Secrétaire');
+
+                const otherRoles = availableRoles.filter(r => r !== 'Secrétaire');
+                const nonSec = group.students.filter(s => !s.roles.includes('Secrétaire'));
+                const shuffledRoles = [...otherRoles];
+                shuffle(shuffledRoles);
+
+                if (group.students.length === 1) {
+                    // Secrétaire uniquement
+                } else if (group.students.length === 2) {
+                    if (nonSec.length > 0) nonSec[0].roles.push(shuffledRoles[0], shuffledRoles[1]);
+                } else if (group.students.length === 3) {
+                    nonSec.forEach((s, i) => { if (i < shuffledRoles.length) s.roles.push(shuffledRoles[i]); });
+                    if (shuffledRoles.length > nonSec.length) {
+                        const r = nonSec[Math.floor(Math.random() * nonSec.length)];
+                        r.roles.push(shuffledRoles[nonSec.length]);
+                    }
+                } else {
+                    nonSec.forEach((s, i) => { if (i < shuffledRoles.length) s.roles.push(shuffledRoles[i]); });
+                }
+            });
+
+            // NOUVEAU: réinitialiser le flag dirty
+            rolesDirty = false;
+            updateRolesDirtyIndicator();
+            updateGroupsDisplay();
+            showStatus('Rôles attribués avec succès');
+        }
+
+        // NOUVEAU: Indicateur visuel si un déplacement a eu lieu après attribution des rôles
+        function updateRolesDirtyIndicator() {
+            const dot = document.getElementById('rolesDirtyDot');
+            if (dot) dot.classList.toggle('visible', rolesDirty);
+        }
+
+        // =============================================
+        // AFFICHAGE DES GROUPES
+        // =============================================
+
+        function checkGenderMixity(group) {
+            if (group.students.length <= 1) return true;
+            return new Set(group.students.map(s => s.gender)).size > 1;
+        }
+
+        function checkRoleConflicts(group) {
+            const roleCount = {};
+            group.students.forEach(s => s.roles.forEach(r => { roleCount[r] = (roleCount[r] || 0) + 1; }));
+            return Object.values(roleCount).some(c => c > 1);
+        }
+
+        function updateGroupsDisplay() {
+            const container = document.getElementById('groupsContainer');
+            container.innerHTML = '';
+            let hasConflicts = false;
+
+            groups.forEach((group, groupIndex) => {
+                const groupDiv = document.createElement('div');
+                groupDiv.className = `group color-${groupIndex % groupColors.length}`;
+                groupDiv.dataset.groupId = groupIndex;
+
+                const hasRoleConflict  = checkRoleConflicts(group);
+                // MODIFIÉ: utiliser maxGroupSize au lieu de 4 codé en dur
+                const hasSizeError     = group.students.length > maxGroupSize;
+                const hasStarConflict  = group.students.filter(s => s.starred).length > 1;
+                const hasGenderConflict = !checkGenderMixity(group);
+
+                if (hasRoleConflict || hasSizeError || hasStarConflict || hasGenderConflict) {
+                    groupDiv.classList.add('error');
+                    hasConflicts = true;
+                }
+
+                // NOUVEAU: Nom personnalisé ou par défaut
+                const customName = groupNames[groupIndex] || `Groupe ${groupIndex + 1}`;
+
+                const studentsHtml = group.students.map(student => {
+                    const rolesBadges = student.roles.map(role => {
+                        const roleClass = role === 'Secrétaire' ? 'badge-role secretaire' : 'badge-role';
+                        return `<span class="${roleClass}">${roleEmojis[role] || role}</span>`;
+                    }).join('');
+                    const starHtml = student.starred
+                        ? `<span class="star active" onclick="toggleGroupStar(${student.id})">★</span>` : '';
+                    return `
+                        <div class="group-student" data-student-id="${student.id}">
+                            <div class="student-name-container">
+                                <span class="student-name">${student.name}</span>
+                                <span class="gender">(${student.gender})</span>
+                                <div class="student-roles-container">${rolesBadges}</div>
+                            </div>
+                            ${starHtml}
+                        </div>
+                    `;
+                }).join('');
+
+                groupDiv.innerHTML = `
+                    <div class="group-header">
+                        <input class="group-header-input"
+                               value="${customName}"
+                               data-group-index="${groupIndex}"
+                               onclick="event.stopPropagation()"
+                               onblur="saveGroupName(${groupIndex}, this)"
+                               onkeydown="if(event.key==='Enter') this.blur()">
+                    </div>
+                    <div class="group-students" data-group="${groupIndex}">
+                        ${studentsHtml}
+                    </div>
+                `;
+                container.appendChild(groupDiv);
+            });
+
+            if (hasConflicts) showStatus('Conflit détecté dans un ou plusieurs groupes', 'error');
+            // MODIFIÉ: setupDragAndDrop() N'EST PAS rappelé ici — délégation déjà active
+        }
+
+        // NOUVEAU: Sauvegarde du nom personnalisé d'un groupe
+        function saveGroupName(groupIndex, input) {
+            const name = input.value.trim();
+            groupNames[groupIndex] = name || `Groupe ${groupIndex + 1}`;
+            input.value = groupNames[groupIndex];
+        }
+
+        // =============================================
+        // DRAG & DROP POINTER-EVENTS — A2-1 + A4-2
+        // Remplace l'API HTML5 native (incompatible Tauri/WebView2)
+        // Clone fantôme déplacé par transform (GPU) + rAF (sync écran)
+        // =============================================
+
+        let dnd = {
+            active: false,
+            studentEl: null,    // élément source (.group-student)
+            fromGroup: null,    // index du groupe source
+            studentId: null,    // id de l'élève
+            ghost: null,        // clone fantôme DOM
+            offsetX: 0,         // décalage souris/coin fantôme
+            offsetY: 0,
+            currentX: 0,        // coords courantes (pointermove)
+            currentY: 0,
+            rafId: null,        // handle requestAnimationFrame
+            lastOver: null      // dernier groupe survolé
+        };
+
+        function setupDragAndDrop() {
+            const container = document.getElementById('groupsContainer');
+            // Un seul listener sur le container parent (délégation)
+            container.addEventListener('pointerdown', onPointerDown);
+        }
+
+        function onPointerDown(e) {
+            // Ignorer clics sur étoile ou champs input
+            if (e.target.closest('.star') || e.target.tagName === 'INPUT') return;
+            const studentEl = e.target.closest('.group-student');
+            if (!studentEl) return;
+            e.preventDefault();
+
+            const groupStudentsEl = studentEl.closest('.group-students');
+            dnd.fromGroup  = parseInt(groupStudentsEl.dataset.group);
+            dnd.studentId  = studentEl.dataset.studentId;
+            dnd.studentEl  = studentEl;
+            dnd.active     = false;
+
+            const rect = studentEl.getBoundingClientRect();
+            dnd.offsetX  = e.clientX - rect.left;
+            dnd.offsetY  = e.clientY - rect.top;
+            dnd.currentX = e.clientX;
+            dnd.currentY = e.clientY;
+
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup',   onPointerUp);
+            studentEl.setPointerCapture(e.pointerId);
+        }
+
+        function onPointerMove(e) {
+            dnd.currentX = e.clientX;
+            dnd.currentY = e.clientY;
+
+            if (!dnd.active) {
+                dnd.active = true;
+                // Créer le clone fantôme
+                dnd.ghost = document.createElement('div');
+                dnd.ghost.id = 'dragGhost';
+                dnd.ghost.textContent = dnd.studentEl.querySelector('.student-name').textContent;
+                document.body.appendChild(dnd.ghost);
+                dnd.studentEl.classList.add('dragging');
+                // Démarrer la boucle rAF
+                dnd.rafId = requestAnimationFrame(rafLoop);
+            }
+
+            // Highlight du groupe survolé
+            const els = document.elementsFromPoint(e.clientX, e.clientY);
+            const groupEl = els.find(el => el.classList && el.classList.contains('group'));
+            if (groupEl !== dnd.lastOver) {
+                if (dnd.lastOver) dnd.lastOver.classList.remove('drag-over');
+                if (groupEl) groupEl.classList.add('drag-over');
+                dnd.lastOver = groupEl || null;
+            }
+        }
+
+        // A4-2: boucle rAF — transform sur GPU, aucun reflow
+        function rafLoop() {
+            if (!dnd.active || !dnd.ghost) return;
+            const x = dnd.currentX - dnd.offsetX;
+            const y = dnd.currentY - dnd.offsetY;
+            dnd.ghost.style.transform = `translate(${x}px, ${y}px)`;
+            dnd.rafId = requestAnimationFrame(rafLoop);
+        }
+
+        function onPointerUp(e) {
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup',   onPointerUp);
+
+            if (!dnd.active) { cleanupDnd(); return; }
+
+            // Trouver le groupe cible sous le pointeur
+            const els = document.elementsFromPoint(e.clientX, e.clientY);
+            const targetGroupStudentsEl = els.find(el => el.classList && el.classList.contains('group-students'));
+
+            if (targetGroupStudentsEl) {
+                const targetGroup = parseInt(targetGroupStudentsEl.dataset.group);
+                if (targetGroup !== dnd.fromGroup) {
+                    const idx = groups[dnd.fromGroup].students.findIndex(s => s.id == dnd.studentId);
+                    if (idx !== -1) {
+                        const student = groups[dnd.fromGroup].students.splice(idx, 1)[0];
+                        groups[targetGroup].students.push(student);
+                        if (students.some(s => s.roles.length > 0)) {
+                            rolesDirty = true;
+                            updateRolesDirtyIndicator();
+                        }
+                        updateGroupsDisplay();
+                        showStatus('Élève déplacé avec succès');
+                    }
+                }
+            }
+            cleanupDnd();
+        }
+
+        function cleanupDnd() {
+            cancelAnimationFrame(dnd.rafId);
+            if (dnd.ghost) { dnd.ghost.remove(); dnd.ghost = null; }
+            if (dnd.studentEl) dnd.studentEl.classList.remove('dragging');
+            if (dnd.lastOver) { dnd.lastOver.classList.remove('drag-over'); dnd.lastOver = null; }
+            dnd.active = false; dnd.studentEl = null; dnd.studentId = null;
+            dnd.fromGroup = null; dnd.rafId = null;
+        }
+    </script>
+</body>
+</html>
